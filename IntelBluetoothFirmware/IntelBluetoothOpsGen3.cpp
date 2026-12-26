@@ -112,7 +112,21 @@ setup()
      * command has a parameter and returns a correct version information.
      * So, it uses new format to support both legacy and new format.
      */
-    int actLen = readVersionTyP(verPtr);
+    int actLen = 0;
+    
+    /* The controller may still be booting right after a USB reset (wake recovery),
+     * so retry a few times before giving up.
+     */
+    for (int attempt = 0; attempt < 3; ++attempt) {
+        actLen = readVersionTyP(verPtr);
+        if (actLen > 0) {
+            break;
+        }
+        if (attempt < 2) {
+            XYLog("Reading Intel version command failed (attempt %d/3), retrying...\n", attempt + 1);
+            IOSleep(200);
+        }
+    }
     
     if (actLen <= 0) {
         XYLog("Reading Intel version command failed\n");
